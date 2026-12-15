@@ -97,6 +97,36 @@ def table(results, names, partial_of):
     return lines
 
 
+BASELINES = ("Random", "Prior only", "Talk amount", "Human votes")
+
+
+def differences(results, names):
+    """Paired bootstrap differences in within-game AUROC: each model against
+    talk amount and random (all games) and against human votes (games where
+    no werewolf card moved, the main human comparison)."""
+    lines = ["| Method | minus Talk amount | minus Random | minus Human votes (no card moved) |",
+             "|---|---|---|---|"]
+    out = {}
+    for name in names:
+        if name in BASELINES:
+            continue
+        a = results[name]
+        cells = [name]
+        out[name] = {}
+        for other, key in (("Talk amount", "auroc@100"), ("Random", "auroc@100"),
+                           ("Human votes", "no_move")):
+            if other not in results:
+                cells.append("n/a")
+                continue
+            b = results[other]
+            d, ci = metrics.diff_ci(a[key]["auroc_boot"], b[key]["auroc_boot"],
+                                    a[key]["auroc"], b[key]["auroc"])
+            out[name][other] = {"diff": d, "ci": list(ci)}
+            cells.append(f"{d:+.3f} [{ci[0]:+.3f}, {ci[1]:+.3f}]")
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines, out
+
+
 def plots(games, all_trajs, results, prob_names, partial_names):
     import matplotlib
     matplotlib.use("Agg")
@@ -167,6 +197,10 @@ def run(method_names=None, write=True):
         results[name] = evaluate(games, trajs, counts, recordings, prob, partial)
     names = [m[0] for m in methods]
     lines = table(results, names, {m[0]: m[3] for m in methods})
+    diff_lines, diffs = differences(results, names)
+    if len(diff_lines) > 2:
+        lines += ["", "Paired differences in within-game AUROC (same bootstrap draws), 95% CI:", ""]
+        lines += diff_lines
     n_auc = results[names[0]]["auroc@100"]["n_games_auroc"]
     header = [
         f"Out-of-fold scores, 5 folds grouped by recording, {len(games)} games, "
@@ -177,7 +211,9 @@ def run(method_names=None, write=True):
     if write:
         RESULTS.mkdir(exist_ok=True)
         (RESULTS / "scoreboard.md").write_text("\n".join(header + lines) + "\n", encoding="utf-8")
-        (RESULTS / "scores.json").write_text(json.dumps(to_json(results), indent=1), encoding="utf-8")
+        js = to_json(results)
+        js["_differences"] = diffs
+        (RESULTS / "scores.json").write_text(json.dumps(js, indent=1), encoding="utf-8")
         prob_names = [m[0] for m in methods if m[2] and m[0] != "Prior only"]
         partial_names = [m[0] for m in methods if m[3] and m[0] != "Prior only"]
         plots(games, all_trajs, results, prob_names, partial_names)

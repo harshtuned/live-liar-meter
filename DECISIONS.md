@@ -14,3 +14,11 @@ Choices that affect results. Newest at the bottom.
 | 2026-12-15 | Doppelganger counts as not-wolf, even if it copied a Werewolf. | SPEC decision 1: target is the start role. |
 | 2026-12-15 | Mask all player names in the dataset plus nicknames with `PLAYER`, case-sensitive. `Hunter` only in games with a player called Hunter. | Project data rule; `Hunter` is also a role card. |
 | 2026-12-15 | Werewolf card "moved" = set of seats holding a werewolf card differs between start and end roles. | Simple and reads only the role lists. Used to pick games for the main human comparison. |
+| 2026-12-15 | Folds: recordings shuffled with seed 0, then placed largest first into the fold with the fewest games (39/38/38/38/38). | Balanced folds without splitting a recording. |
+| 2026-12-15 | Bootstrap: 2,000 resamples of recordings (seed 0), shared by every method so differences are paired. | SPEC: CI by bootstrapping over recordings. |
+| 2026-12-15 | Random baseline = one uniform random score per player; Brier is reported for "Prior only" (training wolf rate for everyone). | A constant has AUROC exactly 0.5 with no spread; random scores show the noise level. |
+| 2026-12-15 | Talk amount = logistic regression on each player's lines and words divided by an equal share, trained on full games and applied after every line. | Normalising by an equal share makes games of different size and length comparable. |
+| 2026-12-15 | Human votes: share of votes from non-wolf voters; centre votes and missing votes count as no vote. No Brier (not a probability). | SPEC human reference. |
+| 2026-12-15 | Line classifier: TF-IDF word 1-2 grams with one-letter tokens, min_df 2, sublinear tf; logistic regression without class_weight. | Keeps "I"; ROADMAP forbids class_weight. |
+| 2026-12-15 | C from {0.01, 0.03, 0.1, 0.3, 1} by inner 4-fold grouped CV line log loss; alpha from 61 log-spaced values in [0.001, 1] by log loss of end-of-game beliefs on inner out-of-fold lines. Grids were widened once each after the first run picked the edge. | Tuning on training folds only. Within-game AUROC does not depend on alpha in version 1 (one alpha scales every player), so alpha only affects calibration. |
+| 2026-12-15 | Diagnostic "mean per line" row uses the same tuned classifier as the main row. | So the only difference is sum vs average. |
