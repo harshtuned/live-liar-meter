@@ -36,8 +36,8 @@ Do every phase in order. Do not start a phase until the previous one's "Done whe
 - **Done when:** a table shows what each addition gained or lost
 
 ## Phase 5: Demo
-- **Build:** a Streamlit page that replays a held-out game line by line with moving bars, shows which words moved them, and reveals the wolf at the end
-- **Done when:** it starts with one command after a clean install
+- **Build:** a static web page in `app/` (plain HTML, CSS and JS, no libraries) in the owner's "casefile" design. It replays a held-out game line by line with moving bars, shows which words moved them, and reveals the wolf at the end. Its data (`app/data.js`) holds out-of-fold predictions only and is not committed.
+- **Done when:** after a clean install, `python src/export_app.py` writes `app/data.js`, and `app/index.html` opens with a double-click
 
 ## Phase 6: BERT, optional (needs a Kaggle T4, so ask first)
 - **Build:** frozen sentence embeddings + logistic regression first; fine-tune only if that helps

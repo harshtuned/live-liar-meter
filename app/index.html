@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Liar Meter</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"></div>
+<!-- data.js is written by `python src/export_app.py` and is not in Git -->
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+  if (window.LIAR_DATA) LiarMeter.caseFile(document.getElementById('app'), window.LIAR_DATA);
+  else document.getElementById('app').innerHTML = '<p class="no-data">No game data yet. Run <code>python src/export_app.py</code> from the project folder, then reload this page.</p>';
+</script>
+</body>
+</html>

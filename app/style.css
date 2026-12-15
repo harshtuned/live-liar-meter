@@ -1,0 +1,239 @@
+/* Live Liar Meter, the "casefile" look from the owner's design system
+   (Live Liar Meter design, theme "Detective case file"). Only that theme is used.
+   Part 1: the casefile tokens and text styles. Part 2: the design's stylesheet,
+   unchanged. Part 3: small additions for real data. */
+
+/* ---------- 1. tokens (casefile) ---------- */
+:root {
+  --ground: #b98d5c; --scene-far: #a67a4a; --scene-mid: #d9bb82; --scene-near: #2c211b;
+  --on-ground: #211d18; --on-ground-muted: #2e2820; --on-scene-near: #f3ead8;
+  --surface: #f6f3ea; --surface-edge: #c9c2b0; --ink: #211d18; --ink-muted: #5a5246;
+  --word: #bf211e; --talk: #2d4460; --track: #e4decd; --tell: #ffdc5e; --on-tell: #211d18;
+  --control: #efe8d8; --on-control: #211d18; --guess: #b41c1a; --on-guess: #fff6e8;
+  --wolf: #b41c1a; --focus: #0b4fa8;
+  --space-1: 6px; --space-2: 12px; --space-3: 20px; --space-4: 36px;
+  --radius-paper: 2px;
+  --font-case-display: "Special Elite", "Courier New", monospace;
+  --font-case-text: "Courier Prime", "Courier New", monospace;
+  --font-case-read: "Bitter", Rockwell, Georgia, serif;
+}
+.case-hero { font-family: var(--font-case-display); font-size: 56px; line-height: 62px; font-weight: 400; }
+.case-headline { font-family: var(--font-case-display); font-size: 36px; line-height: 43px; font-weight: 400; }
+.case-title { font-family: var(--font-case-display); font-size: 30px; line-height: 36px; font-weight: 400; }
+.case-name { font-family: var(--font-case-display); font-size: 21px; line-height: 24px; font-weight: 400; }
+.case-button { font-family: var(--font-case-display); font-size: 20px; line-height: 24px; font-weight: 400; }
+.case-speaker { font-family: var(--font-case-text); font-size: 17px; line-height: 28px; font-weight: 700; }
+.case-label { font-family: var(--font-case-text); font-size: 15px; line-height: 18px; font-weight: 700; }
+.case-now { font-family: var(--font-case-read); font-size: 20px; line-height: 30px; font-weight: 500; }
+.case-line { font-family: var(--font-case-read); font-size: 18px; line-height: 28px; font-weight: 400; }
+.case-note { font-family: var(--font-case-read); font-size: 16px; line-height: 22px; font-weight: 400; }
+
+/* the page around the 1280 x 800 scene, which app.js scales to fit the window */
+html, body { margin: 0; height: 100%; background: var(--ground); overflow: hidden; }
+body { display: flex; align-items: center; justify-content: center; }
+#app { flex: none; }
+.no-data { max-width: 560px; padding: 28px 32px; background: var(--surface); color: var(--ink); font-family: var(--font-case-read); font-size: 18px; line-height: 28px; }
+.no-data code { font-family: var(--font-case-text); font-weight: 700; }
+
+/* ---------- 2. the design's stylesheet (components/bundle.css) ---------- */
+.cf-app, .cf-app * { box-sizing: border-box; }
+.cf-app [hidden] { display: none !important; }
+.cf-app { position: relative; width: 1280px; height: 800px; margin: 0 auto; overflow: hidden; background: var(--ground); color: var(--ink); --tempo: 1; --shade: rgba(40, 22, 8, .42); }
+:where(.cf-app button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+.cf-app :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.cf-app h1, .cf-app h2, .cf-app p, .cf-app ol, .cf-app ul { margin: 0; padding: 0; list-style: none; font-weight: 400; }
+.cf-app .cork { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cf-app .stage { position: absolute; inset: 0; }
+
+/* pins, marks, rings, stamps */
+.cf-app .pin { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fff 0 9%, transparent 22%), var(--talk); box-shadow: 1px 5px 4px var(--shade); }
+.cf-app .marks { overflow: visible; vertical-align: middle; }
+.cf-app .marks path { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
+.cf-app .ring { position: absolute; overflow: visible; pointer-events: none; }
+.cf-app .ring path { fill: none; stroke: var(--guess); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1; vector-effect: non-scaling-stroke; animation: cf-draw .5s ease-out both; }
+@keyframes cf-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.cf-app .stamp { display: inline-block; padding: 7px 12px 1px; border: 4px double currentColor; border-radius: 5px; background: var(--surface); font-family: var(--font-case-display); font-size: 21px; line-height: 24px; transform: rotate(-7deg); }
+.cf-app .stamp.yes, .cf-app .stamp.wolf { color: var(--wolf); }
+.cf-app .stamp.no, .cf-app .stamp.clear { color: var(--talk); }
+@keyframes cf-stamp { from { opacity: 0; transform: rotate(-2deg) scale(2); } }
+.cf-app .tag { position: absolute; padding: 5px 10px 3px; background: var(--guess); color: var(--on-guess); white-space: nowrap; }
+
+/* photos */
+.cf-app .shot { position: relative; display: block; overflow: hidden; background: #aeaa9e;
+  --p-skin: #dcd8cd; --p-shade: #8b877c; --p-hair: #26241f; --p-cloth: #67645b; --p-fold: #454239; --p-trim: #514e46; --p-ink: #14130f; }
+.cf-app .shot .portrait { position: absolute; left: 3%; top: 4%; width: 94%; height: auto; aspect-ratio: 200 / 240; }
+.cf-app .pic, .cf-app .suspect { position: absolute; width: 156px; transform: rotate(var(--tilt)); transform-origin: 78px 8px; }
+.cf-app .pic { height: 166px; padding: 9px 9px 0; background: var(--surface); border-radius: var(--radius-paper); box-shadow: 0 5px 10px var(--shade); }
+.cf-app .pic .shot { height: 148px; }
+.cf-app .pic .shot::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 1.5px 1.5px, rgba(20, 19, 15, .26) .8px, transparent 1.1px) 0 0/4px 4px, radial-gradient(120% 90% at 45% 35%, transparent 55%, rgba(20, 19, 15, .42)); }
+.cf-app .suspect { display: block; height: 274px; z-index: 3; }
+.cf-app .suspect .pin { left: 68px; top: -4px; }
+.cf-app .suspect .label { position: absolute; left: -5px; right: -5px; top: 157px; min-height: 117px; padding: 10px 12px 9px; background: var(--surface); border: 1px solid var(--surface-edge); border-radius: var(--radius-paper); box-shadow: 0 3px 6px var(--shade); }
+.cf-app .suspect .label::before { content: ""; position: absolute; left: 50px; top: -9px; width: 66px; height: 17px; background: var(--scene-mid); opacity: .85; transform: rotate(-2deg); }
+.cf-app .suspect .case-name { display: block; position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 25px; }
+.cf-app .suspect .case-name.long { font-size: 17px; }
+.cf-app .suspect.is-talking .case-name span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; height: 25px; padding: 1px 8px 0; margin-left: -8px; background: var(--ink); color: var(--surface); }
+.cf-app .suspect.is-talking .case-name { margin-left: -8px; padding-left: 8px; }
+.cf-app .suspect .ring { left: -34px; top: -20px; width: 226px; height: 318px; display: none; }
+.cf-app .is-picked .ring { display: block; }
+.cf-app .meter { display: block; margin-top: 4px; }
+.cf-app .meter .bar { display: block; position: relative; height: 13px; margin-top: 1px; background: var(--track); border: 1.5px solid var(--ink); border-radius: 2px; overflow: hidden; }
+.cf-app .meter .fill { position: absolute; left: 0; top: 0; bottom: 0; min-width: 4px; transition: width calc(.7s * var(--tempo)) cubic-bezier(.3, .8, .3, 1); }
+.cf-app .meter.word .fill { width: calc(var(--word-level) * 100%); background: repeating-linear-gradient(112deg, transparent 0 1px, rgba(255, 255, 255, .5) 1px 2.2px, transparent 2.2px 5px), var(--word); }
+.cf-app .meter.talk .fill { width: calc(var(--talk-level) * 100%); background: repeating-linear-gradient(68deg, transparent 0 2px, rgba(255, 255, 255, .35) 2px 3px, transparent 3px 6px), var(--talk); }
+.cf-app .nowolf { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; left: 1122px; top: 250px; width: 126px; height: 132px; z-index: 3; transform: rotate(3deg); border-radius: var(--radius-paper); box-shadow: 0 5px 9px var(--shade); text-align: center;
+  background: linear-gradient(var(--surface-edge) 0 0) 0 58px/100% 1.5px no-repeat, linear-gradient(var(--surface-edge) 0 0) 0 84px/100% 1.5px no-repeat, linear-gradient(var(--surface-edge) 0 0) 0 110px/100% 1.5px no-repeat, var(--surface); }
+.cf-app .nowolf .pin { left: 53px; top: -5px; }
+.cf-app .nowolf .case-name { display: block; padding-top: 33px; font-size: 25px; }
+.cf-app .nowolf .ring { left: -20px; top: -18px; width: 166px; height: 168px; display: none; }
+.cf-app .nowolf.is-picked .ring { display: block; }
+.cf-app .string { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; transition: opacity .3s; }
+.cf-app .string path { fill: none; stroke-linecap: round; }
+.cf-app .string .sh { stroke: var(--shade); stroke-width: 3; }
+.cf-app .string .st { stroke: var(--word); stroke-width: 4; }
+.cf-app .string .draw path { stroke-dasharray: 1; animation: cf-draw calc(.6s * var(--tempo)) cubic-bezier(.5, 0, .2, 1) both; }
+.cf-app .sticky { position: absolute; left: 1118px; top: 560px; width: 132px; padding: 14px 12px 12px; background: var(--tell); color: var(--on-tell); transform: rotate(-3deg); box-shadow: 0 4px 7px var(--shade); }
+
+/* folder and page: the transcript, and the report on Reveal */
+.cf-app .folder-back { position: absolute; left: 14px; top: 16px; width: 532px; height: 672px; transform: rotate(-1deg); filter: drop-shadow(0 8px 10px var(--shade)); }
+.cf-app .folder-back path { fill: var(--scene-mid); }
+.cf-app .folder-tab { position: absolute; left: 332px; top: 23px; width: 140px; text-align: center; font-size: 17px; transform: rotate(-1deg); white-space: nowrap; }
+.cf-app .page { position: absolute; left: 36px; top: 46px; width: 496px; height: 626px; padding: 22px 12px 0 30px; background: var(--surface); border-radius: var(--radius-paper); box-shadow: 0 1px 0 var(--surface-edge), 0 3px 9px var(--shade); }
+.cf-app .page header { display: flex; align-items: baseline; justify-content: space-between; margin-right: 18px; padding-bottom: 5px; border-bottom: 2px solid var(--ink); }
+.cf-app .link { padding: 6px 2px 2px; text-decoration: underline; text-underline-offset: 4px; }
+.cf-app .log { position: relative; height: 554px; padding: 18px 16px 20px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8f8672 transparent; -webkit-mask-image: linear-gradient(transparent, #000 26px); mask-image: linear-gradient(transparent, #000 26px); }
+.cf-app .line { margin-top: 10px; padding-left: 20px; text-indent: -20px; font-family: var(--font-case-read); font-size: 18px; line-height: 28px; color: var(--ink-muted); overflow-wrap: anywhere; }
+.cf-app .line .case-speaker { color: var(--ink); line-height: 1; }
+.cf-app .line.other .case-speaker { color: var(--ink-muted); }
+.cf-app .line.is-now { margin: 16px 0 6px; font-size: 20px; line-height: 30px; font-weight: 500; color: var(--ink); }
+.cf-app .line.is-now .case-speaker { font-size: 18px; }
+.cf-app .line .tell { background: var(--tell); color: var(--on-tell); margin: 0 -1px; padding: 1px 3px; border-radius: 7px 3px 8px 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.cf-app .line .tell.wait { background: transparent; }
+.cf-app .line .w { opacity: 0; }
+.cf-app .line .w.on { opacity: 1; }
+.cf-app .end { margin-top: 20px; padding-top: 14px; border-top: 2px solid var(--ink); }
+.cf-app .start { position: absolute; left: 30px; right: 30px; top: 94px; }
+.cf-app .catchup { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 11px 18px 9px; background: var(--ink); color: var(--surface); border-radius: var(--radius-paper); box-shadow: 0 3px 8px var(--shade); }
+
+/* desk */
+.cf-app .desk { position: absolute; left: 0; right: 0; bottom: 0; height: 102px; z-index: 5; background: repeating-linear-gradient(2deg, transparent 0 17px, rgba(255, 220, 180, .035) 17px 19px), var(--scene-near); box-shadow: 0 -6px 12px var(--shade); color: var(--on-scene-near); }
+.cf-app .desk :focus-visible { outline-color: var(--on-scene-near); }
+.cf-app .desk .right { position: absolute; right: 36px; top: 0; height: 102px; display: flex; align-items: center; gap: 16px; }
+.cf-app .prompt { position: absolute; left: 36px; top: 0; height: 102px; width: 660px; display: flex; flex-direction: column; justify-content: center; font-size: 24px; line-height: 30px; }
+.cf-app .prompt small { margin-top: 3px; font-family: var(--font-case-read); font-size: 16px; line-height: 22px; }
+.cf-app .rubber { height: 60px; padding: 6px 24px 0; background: var(--guess); color: var(--on-guess); border: 3px double var(--on-guess); box-shadow: 0 0 0 3px var(--guess); border-radius: 4px; font-family: var(--font-case-display); font-size: 24px; white-space: nowrap; transform: rotate(-1.5deg); transition: transform .12s; }
+.cf-app .rubber:hover:not(:disabled) { transform: rotate(-1.5deg) scale(1.03); }
+.cf-app .rubber:active:not(:disabled) { transform: rotate(-1.5deg) scale(.97); }
+.cf-app .rubber:disabled { opacity: .5; cursor: default; }
+.cf-app .rubber:focus-visible { outline-offset: 5px; }
+.cf-app .paperbtn { height: 52px; padding: 4px 16px 0; background: var(--control); color: var(--on-control); border-radius: var(--radius-paper); white-space: nowrap; }
+.cf-app .paperbtn:hover { background: #fffaf0; }
+.cf-app .recorder { position: absolute; left: 22px; top: -18px; height: 110px; padding: 0 16px; display: flex; align-items: center; gap: 10px; background: linear-gradient(#59605f, #3e4544); border-radius: 12px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .22), 0 6px 10px rgba(0, 0, 0, .5); }
+.cf-app .tape { position: relative; width: 206px; height: 86px; flex: none; background: #171a1a; border: 2px solid #23282a; border-radius: 8px; overflow: hidden; }
+.cf-app .tape svg { position: absolute; left: 1px; top: 3px; width: 200px; height: 56px; }
+.cf-app .tape .wound circle { fill: #6b452d; transition: r calc(.6s * var(--tempo)); }
+.cf-app .tape .reel circle { fill: var(--control); } .cf-app .tape .reel path { fill: #171a1a; }
+.cf-app .tape .reel { transform-box: fill-box; transform-origin: center; }
+.cf-app.is-playing .tape .reel { animation: cf-spin calc(2.4s * var(--tempo)) linear infinite; }
+@keyframes cf-spin { to { transform: rotate(360deg); } }
+.cf-app .tape .scale path { stroke: var(--control); stroke-width: 1.4; opacity: .65; }
+.cf-app .tape .needle { stroke: #ff6a55; stroke-width: 3; transition: transform calc(.5s * var(--tempo)); }
+.cf-app .tape p { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; }
+.cf-app .key { height: 62px; padding: 4px 13px 8px; background: var(--control); color: var(--on-control); border-radius: 5px; box-shadow: inset 0 -8px 0 #cfc6b2, 0 3px 0 #1e2222; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; transition: transform .08s; }
+.cf-app .key.main { width: 88px; padding-left: 0; padding-right: 0; }
+.cf-app .key svg { width: 18px; height: 15px; fill: currentColor; }
+.cf-app .key:hover:not(:disabled) { background: #fffaf0; }
+.cf-app .key:active:not(:disabled), .cf-app.is-playing .key.main, .cf-app .key[aria-pressed="true"] { transform: translateY(4px); box-shadow: inset 0 -3px 0 #cfc6b2, 0 0 0 #1e2222; padding-bottom: 3px; }
+.cf-app .key:disabled { color: #857d6e; cursor: default; }
+.cf-app .speed { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 4px; }
+.cf-app .speed > span:last-child { display: flex; gap: 3px; }
+.cf-app .speed .key { height: 42px; width: 42px; padding: 4px 0 8px; font-size: 18px; box-shadow: inset 0 -6px 0 #cfc6b2, 0 3px 0 #1e2222; }
+.cf-app .speed .key[aria-pressed="true"] { background: var(--ink); color: var(--surface); box-shadow: inset 0 0 0 2px var(--control); padding-bottom: 2px; transform: translateY(3px); }
+
+/* guess mode */
+.cf-app .when-guessing { display: none; }
+.cf-app[data-mode="guess"] .when-guessing { display: block; }
+.cf-app[data-mode="guess"] .when-listening, .cf-app[data-mode="guess"] .recorder, .cf-app[data-mode="listen"] .prompt { display: none; }
+.cf-app[data-mode="guess"] .string { opacity: .35; }
+.cf-app[data-mode="guess"] .suspect:hover .label, .cf-app[data-mode="guess"] .nowolf:hover { box-shadow: 0 0 0 3px var(--guess), 0 5px 9px var(--shade); }
+
+/* Home */
+.cf-app .sheet { position: absolute; background: var(--surface); border-radius: var(--radius-paper); box-shadow: 0 5px 12px var(--shade); }
+.cf-app .pitch { left: 40px; top: 40px; width: 556px; height: 170px; padding: 42px 36px 0; transform: rotate(-.8deg); }
+.cf-app .pitch p { margin-top: 8px; font-family: var(--font-case-read); font-size: 22px; line-height: 30px; }
+.cf-app .sheet > .pin { left: 50%; top: -6px; }
+.cf-app .score { left: 58px; top: 256px; width: 520px; height: 384px; padding: 34px 32px 0; transform: rotate(.7deg); }
+.cf-app .score h2 { height: 60px; }
+.cf-app .score table { width: 100%; border-collapse: collapse; }
+.cf-app .score tr { height: 70px; border-top: 1.5px solid var(--surface-edge); }
+.cf-app .score th { width: 138px; text-align: left; font-weight: 400; white-space: nowrap; }
+.cf-app .score td { padding: 0; }
+.cf-app .score .tallies { padding: 0 10px; line-height: 20px; }
+.cf-app .score .won { width: 62px; text-align: center; font-size: 34px; }
+.cf-app .score .won span { position: relative; display: inline-block; min-width: 30px; padding-top: 6px; }
+.cf-app .score .won .ring { left: -14px; top: -8px; width: calc(100% + 28px); height: 50px; }
+.cf-app .score .won .ring path { stroke-width: 4; }
+.cf-app .pile { position: absolute; left: 640px; top: 30px; width: 616px; height: 680px; }
+.cf-app .pile h2 { display: inline-block; margin-left: 18px; padding: 9px 18px 3px; background: var(--surface); box-shadow: 0 3px 7px var(--shade); transform: rotate(-1deg); }
+.cf-app .folders { position: absolute; left: 0; right: 0; top: 56px; bottom: 0; padding: 14px 22px 60px 18px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scene-near) transparent; -webkit-mask-image: linear-gradient(transparent, #000 18px); mask-image: linear-gradient(transparent, #000 18px); }
+.cf-app .folder { position: relative; display: block; width: 560px; height: 142px; margin-bottom: -46px; transition: transform .18s; }
+.cf-app .folder { --manila: var(--scene-mid); }
+.cf-app .folder:nth-child(even) { --manila: #cfae73; }
+.cf-app .folder .tab { position: absolute; left: calc(14px + var(--tab) * 186px); top: 0; width: 160px; height: 34px; padding: 9px 0 0 20px; filter: drop-shadow(0 -1px 2px rgba(40, 22, 8, .5)); }
+.cf-app .folder .tab::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--manila); clip-path: polygon(0 100%, 12px 0, calc(100% - 12px) 0, 100% 100%); }
+.cf-app .folder .body { position: absolute; left: 0; right: 0; top: 32px; bottom: 0; padding: 11px 18px; background: linear-gradient(rgba(255, 246, 220, .5), transparent 5px), var(--manila); border-radius: 5px 5px 0 0; box-shadow: 0 -3px 7px rgba(40, 22, 8, .34); }
+.cf-app .folder .names { display: block; width: 300px; font-family: var(--font-case-read); font-size: 16px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-app .folder .case-label { display: block; margin-top: 4px; }
+.cf-app .folder .minis { position: absolute; right: 14px; top: 8px; display: flex; }
+.cf-app .folder .shot { width: 39px; height: 46px; margin-left: -5px; border: 3px solid var(--surface); border-bottom-width: 6px; box-shadow: 0 1px 3px var(--shade); }
+.cf-app .folder .shot:nth-child(odd) { transform: rotate(-4deg); } .cf-app .folder .shot:nth-child(even) { transform: rotate(3deg) translateY(2px); }
+.cf-app .folder .stamp { position: absolute; right: 60px; top: 14px; }
+.cf-app .folder:hover { transform: translateY(-9px); }
+.cf-app .folder.is-next { transform: translateX(-18px); }
+.cf-app .folder.is-next:hover { transform: translate(-18px, -9px); }
+.cf-app .folder.is-next { --manila: var(--surface); }
+.cf-app .folder:focus-visible { outline-offset: -3px; }
+.cf-app[data-screen="home"] .prompt { width: 720px; }
+
+/* Reveal */
+.cf-app .report { padding: 18px 28px 0 30px; }
+.cf-app .report header { margin-right: 0; }
+.cf-app .report h1 { margin-top: 16px; }
+.cf-app .report h1.long { font-size: 28px; line-height: 34px; }
+.cf-app .report .case-line { margin-top: 8px; line-height: 26px; }
+.cf-app .report { display: flex; flex-direction: column; }
+.cf-app .report ul { flex: 1; display: flex; flex-direction: column; margin: 14px 0 8px; }
+.cf-app .report li { display: flex; align-items: center; gap: 16px; flex: 1; max-height: 112px; border-top: 1.5px solid var(--surface-edge); }
+.cf-app .mini { position: relative; flex: none; width: 64px; height: 76px; }
+.cf-app .mini.two { width: 78px; }
+.cf-app .mini .shot, .cf-app .mini .blank { position: absolute; left: 0; top: 0; width: 64px; height: 76px; border: 4px solid #fff; border-bottom-width: 8px; box-shadow: 0 2px 5px var(--shade); transform: rotate(-2deg); }
+.cf-app .mini .shot + .shot { left: 12px; top: 5px; transform: rotate(5deg); }
+.cf-app .mini .blank { background: repeating-linear-gradient(transparent 0 13px, var(--surface-edge) 13px 14.5px), var(--surface); }
+.cf-app .pick { flex: 1; min-width: 0; }
+.cf-app .pick > * { display: block; }
+.cf-app .pick b { font-family: var(--font-case-read); font-size: 20px; line-height: 25px; font-weight: 600; overflow-wrap: anywhere; }
+.cf-app .pick .case-note { color: var(--ink-muted); }
+.cf-app .votes { display: flex; align-items: center; justify-content: space-between; height: 22px; margin-top: 3px; }
+.cf-app .voters { display: block; line-height: 19px; font-size: 15px; color: var(--ink-muted); overflow-wrap: anywhere; }
+.cf-app .stamp.big { position: absolute; left: 0; top: 106px; width: 156px; padding: 8px 0 1px; text-align: center; border-width: 5px; font-size: 30px; line-height: 33px; transform: rotate(-5deg); }
+.cf-app .stamp.big.clear { font-size: 25px; }
+.cf-app .nowolf .stamp.big { left: -8px; top: 66px; width: 142px; }
+.cf-app .suspect .tag { left: 24px; top: -30px; transform: rotate(-2deg); }
+.cf-app .nowolf .tag { left: 12px; top: -30px; }
+.cf-app[data-screen="reveal"] .stamp.big { animation: cf-stamp .3s .35s cubic-bezier(.5, 0, .9, .6) both; }
+.cf-app[data-screen="reveal"] li .stamp { animation: cf-stamp .26s cubic-bezier(.5, 0, .9, .6) both; animation-delay: calc(.8s + var(--i, 0) * .22s); }
+.cf-app li:nth-child(2) { --i: 1; } .cf-app li:nth-child(3) { --i: 2; } .cf-app li:nth-child(4) { --i: 3; }
+
+@media (prefers-reduced-motion: reduce) { .cf-app *, .cf-app *::before, .cf-app *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- 3. additions for real data ---------- */
+/* the % is written out next to each meter's name */
+.cf-app .meter { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; }
+.cf-app .meter .bar { flex: 0 0 100%; }
+.cf-app .meter .pct { font-variant-numeric: tabular-nums; }
+/* score sheet: AUROC under each name and one note underneath */
+.cf-app .score { top: 236px; height: 448px; }
+.cf-app .score tr { height: 60px; }
+.cf-app .score th .case-label { display: block; margin-top: 2px; color: var(--ink-muted); }
+.cf-app .score .about { margin-top: 10px; padding-top: 8px; border-top: 1.5px solid var(--surface-edge); color: var(--ink-muted); }
+.cf-app .report .case-line { font-size: 17px; line-height: 24px; }

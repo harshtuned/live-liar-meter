@@ -203,6 +203,42 @@ def _wolf_card_moved(start, end):
     return s != e
 
 
+def seat_name_forms(players):
+    """Every form of each seat's name seen in the transcripts (nicknames and
+    misspellings). Seats whose name is shared by two players are left out:
+    "Jordan" in the text cannot be resolved to one of them."""
+    dup = {}
+    for i, name in enumerate(players):
+        dup.setdefault(name, []).append(i)
+    out = {}
+    for i, name in enumerate(players):
+        forms = {name}
+        if name == "Mitchell":
+            forms |= {"Mitch", "Mitchel", "Mithcell"}
+        if name == "Danieal":
+            forms |= {"Dan", "Daniel", "Danny"}
+        if name == "Jessica":
+            forms |= {"Jess", "Jessie"}
+        if name == "Caitlynn":
+            forms |= {"Caitlin", "Caitlyn", "Kaitlyn", "Katelyn"}
+        if name == "Erin":
+            forms |= {"Aaron"} if "Aaron" not in players else set()
+        if name == "Sebastian":
+            forms |= {"Seb", "Sebastia"}
+        if name == "Kevin":
+            forms |= {"Kev"}
+        if name == "Zack":
+            forms |= {"Zach"}
+        if name == "Jacob":
+            forms |= {"Jake"}
+        if name == "Mike":
+            forms |= {"Michael", "Mikey"}
+        if len(dup[name]) > 1:
+            continue
+        out[i] = forms
+    return out
+
+
 def process_game(g, overrides, base_names):
     players = list(g["playerNames"])
     n = len(players)
@@ -236,32 +272,7 @@ def process_game(g, overrides, base_names):
         names_here.discard("Hunter")
     pattern = _name_pattern(names_here)
     # Patterns for each seat's own name, to know who a line mentions.
-    seat_patterns = {}
-    for i, name in enumerate(players):
-        forms = {name}
-        if name == "Mitchell":
-            forms |= {"Mitch", "Mitchel", "Mithcell"}
-        if name == "Danieal":
-            forms |= {"Dan", "Daniel", "Danny"}
-        if name == "Jessica":
-            forms |= {"Jess", "Jessie"}
-        if name == "Caitlynn":
-            forms |= {"Caitlin", "Caitlyn", "Kaitlyn", "Katelyn"}
-        if name == "Erin":
-            forms |= {"Aaron"} if "Aaron" not in players else set()
-        if name == "Sebastian":
-            forms |= {"Seb", "Sebastia"}
-        if name == "Kevin":
-            forms |= {"Kev"}
-        if name == "Zack":
-            forms |= {"Zach"}
-        if name == "Jacob":
-            forms |= {"Jake"}
-        if name == "Mike":
-            forms |= {"Michael", "Mikey"}
-        if dup_seats[name] and len(dup_seats[name]) > 1:
-            continue  # "Jordan" in text cannot be resolved to one seat
-        seat_patterns[i] = _name_pattern(forms)
+    seat_patterns = {i: _name_pattern(forms) for i, forms in seat_name_forms(players).items()}
 
     scored = [r not in NON_PLAYING_ROLES for r in start]
     lines = []
