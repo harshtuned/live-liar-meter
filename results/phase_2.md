@@ -29,8 +29,8 @@ Out-of-fold scores, 5 folds grouped by recording, 191 games, 66 recordings. With
 ```
 
 ## Reading the table
-- Random lands at 0.487 and its CI covers 0.50, as it should.
-- Talk amount already beats random: 0.570 [0.524, 0.615]. Wolves talk less: on average they speak 0.94 of an equal share of lines, non-wolves 1.02 (coefficient on the line ratio is negative). So the text model has to beat 0.57, not 0.50.
+- ~~Random lands at 0.487 and its CI covers 0.50, as it should.~~ (Superseded, see the update below: one random draw is a poor yardstick.)
+- Talk amount's CI is above 0.50: 0.570 [0.524, 0.615]. Wolves talk less: on average they speak 0.94 of an equal share of lines, non-wolves 1.02. (These two averages are over all games, for description only; the model learns its direction inside each training fold, see the update below.) So the text model has to beat 0.57, not 0.50.
 - Human votes: 0.591 over all games, 0.669 [0.580, 0.746] on the 93 games where no werewolf card moved (the main human comparison, see SPEC). Humans had faces, voices and night information.
 - Talk amount also separates Minions from the village team (0.681, but only 27 Minions, so the CI is wide).
 - Talk amount's Brier score (0.190) is barely better than the prior (0.191): its probabilities stay close to the base rate.
@@ -41,3 +41,10 @@ Out-of-fold scores, 5 folds grouped by recording, 191 games, 66 recordings. With
 
 ## What went wrong
 Nothing broke. One choice to flag: the human vote share is not a probability, so it has no Brier score.
+
+## Update after review (2026-12-15)
+Three things were changed after the owner's review. The new numbers are in `results/scoreboard.md` and `results/phase_4.md`.
+
+1. **Talk-amount direction.** The model already learned its direction inside each training fold: `fit_talk` only ever receives training games. Its score is unchanged at 0.570 [0.524, 0.615]. The line-ratio coefficient is negative in all five training folds: -0.172, -0.273, -0.190, -0.370, -0.208. The "wolves talk less" averages above describe all games and were not used by any model. New tests (`tests/test_no_leak.py`) check that every fit sees only training recordings. They also check that flipping the test-fold labels leaves the talk model unchanged, and that flipping the training labels flips its direction.
+2. **Random.** The old row was one random draw (0.487). It is now each game's AUROC averaged over 1000 seeds: 0.499 [0.497, 0.501]. A single draw lands between 0.448 and 0.550, so one draw is not a fair yardstick. Every method is now compared with 0.50 itself, through its own CI. The "minus Random" column is gone.
+3. **Cut test.** `tests/test_loader.py` checks that `cut_rec_id` is the first line removed. In `2ba4023c...|Game10`, line 130 ("I win.") is dropped and line 129 is kept.

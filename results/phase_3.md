@@ -90,7 +90,7 @@ Paired differences in within-game AUROC (same bootstrap draws), 95% CI:
 - The lists are plausible for the game: wolves say "me", "I don't know", "did you", "you switched", "rob from", "maybe", "confused"; non-wolves say "I know", "I switched", "villager", "minion", "nope".
 
 ## Reading the results
-- The meter beats random (+0.069 [+0.005, +0.129]) but **not talk amount** (-0.015 [-0.080, +0.055]), and its CI just touches 0.50 (lower end 0.499). So SPEC's minimum success bar (CI above 0.50 and beats talk amount) is **not met** in Phase 3.
+- ~~The meter beats random (+0.069 [+0.005, +0.129])~~ Corrected after review: its CI includes 0.50 (0.555 [0.499, 0.611]), so it does **not** beat chance. The +0.069 was a difference against one random draw that happened to be low (0.487). It also does **not beat talk amount** (-0.015 [-0.080, +0.055]). So SPEC's minimum success bar (CI above 0.50 and beats talk amount) is **not met** in Phase 3.
 - Single lines carry very little signal across recordings. The best inner-CV line log loss is no better than predicting the base rate for every line (fold 2: 0.5676 vs 0.5663 for a constant; fold 3: 0.5760 vs 0.5754). In those folds alpha is tuned to 0.001, i.e. the meter barely moves. The Brier score equals the prior's (0.191).
 - Averaging instead of summing gives 0.572: about the same as talk amount. Summing lets players who talk a lot drift further in whatever direction their lines lean, which hides part of the "wolves talk less" signal.
 - AUROC is flat across the game (0.541, 0.554, 0.548, 0.555 at 25/50/75/100%). No sudden jump at the end, which supports that the vote cut removed role reveals.
@@ -104,3 +104,8 @@ Paired differences in within-game AUROC (same bootstrap draws), 95% CI:
 - With C in {0.1, ..., 3}, every fold chose the smallest value, so I extended the grid down to 0.01 (folds now pick 0.01 or 0.03). With alpha in [0.01, 1], two folds picked the edge, so I extended it down to 0.001. Both choices are made on training folds only and are recorded in DECISIONS.md.
 - I first built the feature matrix with `scipy.sparse`. scipy is not on the allowed package list (it comes with scikit-learn), so I switched to scikit-learn's `ColumnTransformer`.
 - The diagnostic first used a fixed C = 1. I changed it to share the tuned classifier, so the only difference from the main row is sum vs average.
+
+## Update after review (2026-12-15)
+- Random is now averaged over 1000 seeds (0.499). Every method is compared with 0.50 through its own CI, and "beats random" is no longer used. The text model's CI is 0.555 [0.499, 0.611], which includes 0.50.
+- **Does the text score just track talk amount?** Hardly. The within-game rank correlation between a player's end score and how many lines they spoke is -0.099 [-0.188, -0.002] for TF-IDF + LR. For the per-line average it is -0.069 [-0.157, +0.014]. For the talk-amount model it is -0.951, by construction.
+- **Against the humans:** on the 93 games with a wolf where no werewolf card moved, the text model scores 0.525 [0.469, 0.577] and the human votes score 0.669 [0.580, 0.746]. The paired difference is -0.144 [-0.241, -0.044], so the humans are clearly better.

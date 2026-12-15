@@ -142,3 +142,32 @@ def calibration_bins(probs, labels, n_bins=10):
         if m.any():
             out.append((float(probs[m].mean()), float(labels[m].mean()), int(m.sum())))
     return out
+
+
+def game_spearman(a, b):
+    """Rank correlation of two lists inside one game (ties get average ranks).
+    None when either side is constant, e.g. a method that gives everyone the
+    same score."""
+    import pandas as pd
+    ra = pd.Series(np.asarray(a, dtype=float)).rank().to_numpy()
+    rb = pd.Series(np.asarray(b, dtype=float)).rank().to_numpy()
+    if len(ra) < 3 or ra.std() == 0 or rb.std() == 0:
+        return None
+    return float(np.corrcoef(ra, rb)[0, 1])
+
+
+def bootstrap_mean(values, counts, recordings):
+    """Mean of per-game values (None skipped) with a 95% CI from the shared
+    recording resamples. `values` is a list of (recording, value)."""
+    pos = {r: i for i, r in enumerate(recordings)}
+    s = np.zeros(len(recordings))
+    c = np.zeros(len(recordings))
+    for rec, v in values:
+        if v is not None:
+            s[pos[rec]] += v
+            c[pos[rec]] += 1
+    if c.sum() == 0:
+        return float("nan"), (float("nan"), float("nan")), 0
+    with np.errstate(invalid="ignore", divide="ignore"):
+        boot = (counts @ s) / (counts @ c)
+    return float(s.sum() / c.sum()), tuple(np.nanpercentile(boot, [2.5, 97.5])), int(c.sum())
