@@ -24,3 +24,24 @@ Choices that affect results. Newest at the bottom.
 | 2026-12-15 | Diagnostic "mean per line" row uses the same tuned classifier as the main row. | So the only difference is sum vs average. |
 | 2026-12-15 | Random row = each game's AUROC averaged over 1000 seeds (no single draw). Every method is compared with 0.50 through its own 95% CI; "beats random/chance" is only said when the CI is above 0.50. The "minus Random" column is removed. | Owner review: one random draw (0.487) made the text model look better than chance when its CI included 0.50. |
 | 2026-12-15 | Report the within-game rank correlation between each method's end score and the player's line count, and report every model on the "no werewolf card moved" games next to the human votes. | Owner review: shows how much a score is just talk amount, and gives a like-for-like human comparison. |
+| 2026-12-15 | Phase 4 runs exactly the five experiments A-E below, as the owner asked, and nothing else. They were written down and committed before any Phase 4 score was computed. | Prevents picking experiments after seeing results. |
+
+## Phase 4 pre-registration (2026-12-15, before running)
+
+These five experiments are fixed now. No other Phase 4 experiment will be added after the scores are seen.
+
+**Common to all five**
+- *Averaged text score* of player i after line t: the mean, over i's lines among 1..t, of `logit(p_line) - logit(base_rate)`. It is 0 before i's first line. `p_line` comes from a TF-IDF + logistic regression line classifier built as in Phase 3: same vectorizer, no class_weight, C from {0.01, 0.03, 0.1, 0.3, 1} by inner 4-fold grouped out-of-fold line log loss. C is chosen separately for each experiment and each classifier.
+- *Talk features*: the player's lines and words so far, each divided by an equal share (same as the talk-amount baseline).
+- *Combiner*: StandardScaler + LogisticRegression (C = 1, no class_weight) on the player features. It is trained on the scored players of the training-fold games, with features at the end of each game. For training players the text features come from the inner out-of-fold line probabilities, so the combiner never sees text scores from a classifier that was trained on those same lines. For test games, the classifiers are refit on all training games and the combiner is applied after every line t, using lines 1..t only.
+- Everything is fit and tuned on training folds only, on the same 5 outer folds as Phases 2-3.
+- This replaces SPEC's summed log-odds update with a learned per-player combination, as the owner asked. The Phase 3 belief engine stays in the table as the SPEC model.
+
+**The experiments**
+- **A**: features = [averaged text score, line ratio, word ratio]. The line classifier reads the line's own text only.
+- **B**: A, but the line classifier also reads the line's 7 persuasion tags as 0/1 features. The tags were made by humans, so B (and E) would not be available live.
+- **C**: A, but the line classifier also reads the text of the 2 previous lines (any speaker, separate TF-IDF vocabulary), plus a marker token when one of those lines names the current speaker.
+- **D**: A plus a 4th feature, the *averaged accused score*. A second TF-IDF + logistic regression classifier reads each (line, named player) pair, where a line names another scored player who is not the speaker. In that line the named player's name is replaced by `TARGET` and the other names by `PLAYER`. The label is whether the named player started as a wolf. Its evidence is `logit(p) - logit(target base rate)`, where the target base rate is the share of wolves among named players in the training pairs. The feature is the mean of that evidence over the lines naming the player so far (0 if never named). Only names count: "you" and "he" are not resolved.
+- **E**: everything together. Both classifiers read the tags and the 2 previous lines, and the features are [averaged text score, averaged accused score, line ratio, word ratio].
+
+**Reported for each**: within-game AUROC with 95% CI, whether the CI is above 0.50, the paired difference against talk amount with its 95% CI, and the paired difference against A (for B-E). Also: AUROC at 25/50/75%, AUROC on games where no werewolf card moved with the paired difference against human votes, Brier, and the rank correlation with line count. With tags: B and E. Without tags: A, C and D.
