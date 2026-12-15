@@ -44,7 +44,7 @@ The page's AUROCs come from `results/scores.json`. `export_app.py` stops if they
 | Shown as | Method | Within-game AUROC [95% CI], 163 games |
 |---|---|---|
 | Talk meter | Talk amount | 0.570 [0.524, 0.615] |
-| Word meter | TF-IDF + LR (Phase 3) | 0.555 [0.499, 0.611], not clearly better than chance (CI includes 0.50) |
+| Word meter | TF-IDF + LR (Phase 3) | 0.555 [0.497, 0.612], not clearly better than chance (CI includes 0.50) |
 | Humans | Human votes | 0.591 [0.531, 0.645] |
 
 Random averages 0.499 [0.497, 0.501] over 1000 seeds. The full scoreboard with every baseline is in `results/scoreboard.md`.
@@ -68,6 +68,8 @@ Run twice; both runs give the same bytes:
 c5290c74d85279f4b4080493140300cad5875cb7aef1d64b2253c33420cee61d *app/data.js
 9ad1b54cfe6293f8adb43944e9478593e84623f088991b4ccbc841f8384e16c5 *app/fonts.css
 ```
+
+After the name fix (item 2 below), `app/data.js` is rebuilt as `4d74740b62d8c7b0ddce1ed84dea448076b9756ef4b2e8994a912b97f7b28b76`. `fonts.css` is unchanged.
 
 ```
 $ python -m pytest -q
@@ -133,7 +135,7 @@ Layout, paper, pins, photos, string, tape recorder, stamps, ring, tag, tallies a
    - Now a hyphen before a name still blocks it, and one after it does not.
    - A word search close to each game's players also found five forms the loader's nickname list lacks: Meg, Cait, Mithell, Michelle (Mitchell) and Lauren (Laura). The export now handles them.
    - The only player-name matches left in `data.js` are four "-ed" suffixes. A test now guards this with its own pattern; the old check had passed because it reused the flawed regex.
-2. **Those five forms still reach the model's input.** The loader misses 9 occurrences in 7 of 191 games, out of 23,625 lines. I left the loader alone: changing it would change every reported number, including the AUROCs shown on the page. Logged in DECISIONS.md as a follow-up for the owner.
+2. **Those five forms also reached the model's input: 9 occurrences in 7 of 191 games. Fixed afterwards, on the owner's go-ahead.** They are now in the loader's lists, and the export uses those. Scores were re-run: the three AUROCs on the page are unchanged; old vs new for every text model is in `results/name_fix.md`.
 3. **The Word meter is nearly flat.**
    - Two folds tuned alpha to 0.001 (76 games).
    - In 113 of 191 cases the Word meter never moves more than 1 point from the base rate.

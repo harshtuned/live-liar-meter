@@ -39,6 +39,8 @@ TEXT_NAME_ALIASES = [
     "Jordan1", "Jordan2", "Sukesh", "Haack", "Alysia", "Elliott", "Megan",
     "Meagan", "Clinton", "Ty", "Pauly", "Jim", "Jimmy", "Brent", "Alban",
     "Seanson", "Ash",
+    # Missed until Phase 5 (bug fix, see DECISIONS.md 2026-12-16).
+    "Meg", "Cait", "Mithell", "mithell", "Michelle", "Lauren",
 ]
 
 # --- vote cut detection -----------------------------------------------------
@@ -214,13 +216,13 @@ def seat_name_forms(players):
     for i, name in enumerate(players):
         forms = {name}
         if name == "Mitchell":
-            forms |= {"Mitch", "Mitchel", "Mithcell"}
+            forms |= {"Mitch", "Mitchel", "Mithcell", "Mithell", "mithell", "Michelle"}
         if name == "Danieal":
             forms |= {"Dan", "Daniel", "Danny"}
         if name == "Jessica":
             forms |= {"Jess", "Jessie"}
         if name == "Caitlynn":
-            forms |= {"Caitlin", "Caitlyn", "Kaitlyn", "Katelyn"}
+            forms |= {"Caitlin", "Caitlyn", "Kaitlyn", "Katelyn", "Cait"}
         if name == "Erin":
             forms |= {"Aaron"} if "Aaron" not in players else set()
         if name == "Sebastian":
@@ -233,6 +235,10 @@ def seat_name_forms(players):
             forms |= {"Jake"}
         if name == "Mike":
             forms |= {"Michael", "Mikey"}
+        if name == "Meghan":
+            forms |= {"Meg"}
+        if name == "Laura":
+            forms |= {"Lauren"}
         if len(dup[name]) > 1:
             continue
         out[i] = forms

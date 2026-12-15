@@ -44,9 +44,6 @@ FONTS = [("Special Elite", "400", "SpecialElite-Regular.woff2"),
          ("Courier Prime", "400", "CourierPrime-400.woff2"),
          ("Courier Prime", "700", "CourierPrime-700.woff2"),
          ("Bitter", "100 900", "Bitter-Variable.woff2")]
-# Short forms and misspellings of players that the loader's list misses, found
-# by searching each game's text for words close to its players' names.
-EXTRA_FORMS = {"Meghan": {"Meg"}, "Caitlynn": {"Cait"}, "Mitchell": {"Mithell", "Michelle"}, "Laura": {"Lauren"}}
 SHOWN_AUROC = {"talk": ("Talk amount", 0.570), "word": (model.MAIN, 0.555), "humans": ("Human votes", 0.591)}
 
 
@@ -57,17 +54,9 @@ def all_real_names(games):
     names = {n for g in games for n in g["players"]}
     names |= set(loader.TEXT_NAME_ALIASES) - {"Jordan1", "Jordan2"}
     for g in games:
-        for forms in seat_forms(g["players"]).values():
+        for forms in loader.seat_name_forms(g["players"]).values():
             names |= forms
     return names
-
-
-def seat_forms(players):
-    """The loader's name forms per seat, plus EXTRA_FORMS."""
-    forms = loader.seat_name_forms(players)
-    for i, fs in forms.items():
-        fs |= EXTRA_FORMS.get(players[i], set())
-    return forms
 
 
 def name_regex(forms):
@@ -93,7 +82,7 @@ def renamer(game, cast, real_names):
     """Function that rewrites a line for display: seated players become their
     character, a moderator becomes 'Moderator', anyone else '[name]'."""
     target = {n.lower(): "[name]" for n in names_in(game, real_names)}
-    forms = seat_forms(game["players"])
+    forms = loader.seat_name_forms(game["players"])
     seat_char = {}
     k = 0
     for i, sc in enumerate(game["scored"]):
