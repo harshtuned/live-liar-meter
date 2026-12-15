@@ -63,3 +63,27 @@ def test_talk_direction_follows_training_labels(games):
     a = baselines.fit_talk(train).model[-1].coef_[0][0]
     b = baselines.fit_talk(flipped).model[-1].coef_[0][0]
     assert np.sign(a) == -np.sign(b)
+
+
+def test_phase4_rows_use_only_lines_so_far(games):
+    # Experiment E reads everything (tags, previous lines, accusations). Row t
+    # of a test game must not change when the lines after t are removed.
+    import model
+    train = [g for g in games if g["source"] == "ego4d"][:30]
+    fit = model.make_fit_combined({"tags": True, "context": model.CONTEXT_LINES}, targets=True)
+    predict = fit(train)
+    test = next(g for g in games if g["source"] == "youtube" and len(g["lines"]) > 60
+                and any(ln["mentions"] for ln in g["lines"][:40]))
+    full = predict(test)
+    for t in (1, 20, 40, len(test["lines"]) - 1):
+        cut = dict(test, lines=test["lines"][:t])
+        assert np.allclose(predict(cut)[t], full[t])
+
+
+def test_target_rows_never_about_the_speaker(games):
+    import model
+    for g in games:
+        for t, j in model.rows_of(g, "target"):
+            assert j != g["lines"][t]["speaker"]
+            assert g["scored"][j]
+            assert "TARGET" in g["lines"][t]["target_texts"][str(j)]

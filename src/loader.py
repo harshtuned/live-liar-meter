@@ -288,6 +288,10 @@ def process_game(g, overrides, base_names):
             "raw_text": text,
             "annotation": list(ln["annotation"]),
             "mentions": mentions,
+            # Phase 4: the same line once per named player, that player's
+            # name as TARGET and every other name as PLAYER.
+            "target_texts": {str(j): mask_names(seat_patterns[j].sub("TARGET", text), pattern)
+                             for j in mentions},
         })
 
     votes = [_vote_index(v, n) for v in g["votingOutcome"]]
