@@ -13,6 +13,7 @@ pytestmark = pytest.mark.skipif(
     reason="dataset not downloaded")
 
 GAME10 = "EG|2ba4023c-a8bf-43ad-ad5a-80ba222ce990|Game10"
+TWO_GAMES = "YT|ONE NIGHT ULTIMATE WEREWOLF  Retro 1|Game10"
 
 
 @pytest.fixture(scope="module")
@@ -47,6 +48,28 @@ def test_no_game_keeps_a_line_at_or_after_its_cut(games, raw):
         assert all(ln["rec_id"] < g["cut_rec_id"] for ln in g["lines"]), gid
         dropped = [ln for ln in raw[gid]["Dialogue"] if ln["Rec_Id"] >= g["cut_rec_id"]]
         assert g["n_dropped_after_cut"] == len(dropped), gid
+
+
+def test_transcript_with_two_games_keeps_only_the_labelled_one(games, raw):
+    # This transcript holds two games: a vote at 139, the reveal ("You got
+    # me."), then a new night at 280. The roles belong to the second game.
+    g = games[TWO_GAMES]
+    assert g["start_rec_id"] == 280 and g["cut_rec_id"] == 401
+    kept = [ln["rec_id"] for ln in g["lines"]]
+    assert min(kept) == 281 and max(kept) == 400
+    assert all("You got me" not in ln["raw_text"] for ln in g["lines"])
+    assert g["n_dropped_before_start"] == sum(ln["Rec_Id"] < 280 for ln in raw[TWO_GAMES]["Dialogue"])
+    # No other game has a vote followed by a new night.
+    assert [gid for gid, g in games.items() if g["start_rec_id"] is not None] == [TWO_GAMES]
+
+
+def test_no_kept_line_follows_a_vote_called_by_the_app(games, raw):
+    for gid, g in games.items():
+        calls = [rec for rec, spk, text in loader.read_raw_lines(raw[gid])
+                 if spk.lower() in loader.NARRATORS and loader.APP_CALL.search(text)
+                 and rec >= (g["start_rec_id"] or 0)]
+        if calls:
+            assert all(ln["rec_id"] < min(calls) for ln in g["lines"]), gid
 
 
 def test_manual_cut_beats_auto_cut(games):

@@ -181,7 +181,9 @@ def tuned_line_model(train_games, view=None, kind="line"):
     (needed to tune alpha or the combiner honestly). Cached because several
     methods share it. base_rate is the share of wolf rows in training."""
     view = dict(BASE_VIEW, **(view or {}))
-    key = (kind, view_key(view), tuple(sorted(g["game_id"] for g in train_games)))
+    # The labels are part of the key: verify.py trains on shuffled labels, and
+    # must never get back a model that was fit on the real ones.
+    key = (kind, view_key(view), tuple(sorted((g["game_id"], tuple(g["is_wolf"])) for g in train_games)))
     if key in _CACHE:
         return _CACHE[key]
     folds = splits.inner_folds(train_games, n_folds=INNER_FOLDS)

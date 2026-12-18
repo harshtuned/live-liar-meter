@@ -307,7 +307,7 @@
           '<table>' + s.rows.map(function (r) {
             return '<tr' + (alone && r.won === best ? ' class="lead"' : '') + '><th scope="row"><span class="case-name">' + r.who + '</span>' + (AUROC[r.who] ? '<span class="case-label">AUROC ' + AUROC[r.who].toFixed(3) + '</span>' : '') + '</th><td class="tallies">' + marks(r.won) + '</td><td class="won case-title"><span>' + r.won + (alone && r.won === best ? RING : '') + '</span></td></tr>';
           }).join('') + '</table>' +
-          '<p class="about case-note">AUROC over ' + data.auroc.talk.games + ' real games, where 0.50 is chance. The Word meter is not clearly better than chance. The meters always pick their highest bar, so they can never say No wolf.</p></section>' +
+          '<p class="about case-note">AUROC over ' + data.auroc.talk.games + ' real games, where 0.50 is chance. Both meters are only a little better than chance. They always pick their highest bar, so they can never say No wolf.</p></section>' +
         '<section class="pile"><h2 class="case-title">Pick a case</h2><div class="folders" tabindex="0" aria-label="Cases">' + nights.map(function (n, i) {
           var r = results[n.id], solved = r && r.picks[0].right;
           return '<button class="folder' + (n === up ? ' is-next' : '') + '" data-open="' + n.id + '" style="--tab:' + (i % 3) + '" aria-label="Case ' + n.id + '. ' + esc(list(n.players)) + '. ' + n.total + ' lines. ' + (r ? (solved ? 'Solved.' : 'Missed.') : 'Not opened yet.') + '">' +

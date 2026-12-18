@@ -4,7 +4,8 @@ Source: [`bolinlai/Werewolf-Among-Us`](https://huggingface.co/datasets/bolinlai/
 Apache-2.0. Lai et al., *Werewolf Among Us: Multimodal Resources for Modeling Persuasion Behaviors in
 Social Deduction Games*, Findings of ACL 2023.
 
-Every number below is printed by `python src/data_report.py` (output kept in `results/phase_0.md`).
+Every number below is printed by `python src/data_report.py`. `results/phase_0.md` keeps the output from
+Phase 0, before the two-games fix described under question 2.
 
 ## What was downloaded
 `python src/download.py` fetches only text: the split JSONs, transcripts, vote files, Ego4D game
@@ -49,6 +50,12 @@ I then read all 40 Ego4D endings and every YouTube cut by hand. 18 cut points we
 lines of 20 random games, with the cut marked, and the cut point of every game are in
 `results/endings.md`.
 
+One transcript has the opposite problem. `ONE NIGHT ULTIMATE WEREWOLF  Retro 1|Game10` holds **two games
+back to back**: a vote at line 139, the reveal ("I was a werewolf", "You got me"), then a new night at
+line 280. Its roles and votes belong to the second game. `detect_start` in `src/loader.py` drops the 267
+lines before that new night. It looks for the app calling a vote and later starting a night again; no
+other game has that. This was found in Phase 7 and fixed there (`results/two_games_fix.md`).
+
 **3. Does any recording appear in more than one official split?**
 Yes. 27 of the 66 recordings have games in two or three of the official train/val/test splits
 (full list in `results/phase_0.md`). The same people play several games in one recording, so the
@@ -77,11 +84,11 @@ games for the main human comparison, because there the humans' end-of-game targe
 ## Processed data
 `python src/loader.py` writes `data/processed/games.json` (not in Git). Per game: players, which
 seats are scored, `is_wolf` (start role is Werewolf), `is_minion`, the votes, start/end roles (for
-analysis only, never model input), the cut point, and the model lines. Per line: `rec_id`,
+analysis only, never model input), the start and cut points, and the model lines. Per line: `rec_id`,
 `speaker` (seat index), `text` with every player name and known nickname replaced by `PLAYER`,
 the original text (for the demo display only), the persuasion tags and which seats the line names.
 
-23,625 model lines remain (14 to 382 a game, median 121). 25.7% of them are spoken by a starting
+23,358 model lines remain (14 to 340 a game, median 120). 25.6% of them are spoken by a starting
 wolf.
 
 ## Known limits

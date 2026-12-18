@@ -68,6 +68,9 @@ def summary(games, raw_games):
     p(f"Vote cut: {sum(g['n_dropped_after_cut'] for g in games)} lines dropped in "
       f"{len(cut_games)} games; {sum(g['cut_reason'].startswith('manual') for g in games)} "
       f"cut points set by hand")
+    two = [g for g in games if g["n_dropped_before_start"] > 0]
+    p(f"Earlier game in the same transcript: {sum(g['n_dropped_before_start'] for g in two)} lines dropped in "
+      f"{len(two)} game ({', '.join(g['game_id'] for g in two)})")
     reasons = collections.Counter(g["cut_reason"].split(":")[0] + ":" + g["cut_reason"].split(":")[1].split()[0]
                                   if g["cut_reason"].count(":") >= 2 else g["cut_reason"].split(":")[0]
                                   for g in games)

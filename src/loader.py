@@ -113,6 +113,7 @@ def load_overrides():
 
 
 APP_CALL = re.compile(r"^\W*(your )?(time is up|time's up|times up)", re.I)
+NIGHT_START = re.compile(r"everyone,? close your eyes", re.I)
 # YouTube clips were trimmed by the authors at the vote, so only a cue in the
 # very last lines can be the vote itself; earlier "3, 2, 1" is rule talk.
 YOUTUBE_COUNTDOWN_WINDOW = 3
@@ -166,6 +167,27 @@ def detect_cut(dialogue, raw_lines, source):
     if not candidates:
         return None, "no vote cue found; transcript ends at the vote"
     return min(candidates)
+
+
+def detect_start(raw_lines, cut):
+    """Rec_Id where the labelled game begins, or None to keep the beginning.
+
+    One transcript holds two games back to back. If the app calls the vote and
+    later starts a new night, everything before that night (an earlier game
+    and its reveal) belongs to other roles than the ones in the labels.
+    """
+    voted = False
+    start = None
+    for rec_id, spk, text in raw_lines:
+        if cut is not None and rec_id >= cut:
+            break
+        if spk.lower() not in NARRATORS:
+            continue
+        if APP_CALL.search(text):
+            voted = True
+        elif voted and NIGHT_START.search(text):
+            start = rec_id  # the last one wins: a night can be re-dealt
+    return start
 
 
 def _name_pattern(names):
@@ -272,6 +294,7 @@ def process_game(g, overrides, base_names):
         reason = f"manual: {reason}"
     else:
         cut, reason = auto_cut, f"auto: {auto_reason}"
+    first = detect_start(raw, cut)
 
     names_here = set(base_names) | set(players)
     if "Hunter" not in players:
@@ -282,11 +305,15 @@ def process_game(g, overrides, base_names):
 
     scored = [r not in NON_PLAYING_ROLES for r in start]
     lines = []
+    dropped_before_start = 0
     dropped_after_cut = 0
     dropped_non_player = 0
     for ln in g["Dialogue"]:
         if cut is not None and ln["Rec_Id"] >= cut:
             dropped_after_cut += 1
+            continue
+        if first is not None and ln["Rec_Id"] < first:
+            dropped_before_start += 1
             continue
         spk = ln["speaker"].strip()
         spk = SPEAKER_ALIASES.get(spk, spk)
@@ -328,10 +355,12 @@ def process_game(g, overrides, base_names):
         "votes": votes,
         "wolf_card_moved": _wolf_card_moved(start, end),
         "warning": g.get("warning", ""),
+        "start_rec_id": first,
         "cut_rec_id": cut,
         "cut_reason": reason,
         "auto_cut_rec_id": auto_cut,
         "n_dialogue_lines": len(g["Dialogue"]),
+        "n_dropped_before_start": dropped_before_start,
         "n_dropped_after_cut": dropped_after_cut,
         "n_dropped_non_player": dropped_non_player,
         "lines": lines,

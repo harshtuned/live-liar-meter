@@ -44,7 +44,7 @@ FONTS = [("Special Elite", "400", "SpecialElite-Regular.woff2"),
          ("Courier Prime", "400", "CourierPrime-400.woff2"),
          ("Courier Prime", "700", "CourierPrime-700.woff2"),
          ("Bitter", "100 900", "Bitter-Variable.woff2")]
-SHOWN_AUROC = {"talk": ("Talk amount", 0.570), "word": (model.MAIN, 0.555), "humans": ("Human votes", 0.591)}
+SHOWN_AUROC = {"talk": ("Talk amount", 0.566), "word": (model.MAIN, 0.566), "humans": ("Human votes", 0.591)}
 
 
 # ---------- names ----------
@@ -186,13 +186,17 @@ def mentions(shown, speaker, chars):
 
 # ---------- the export ----------
 
-def export_game(g, case_id, word_traj, talk_traj, prior, m, real_names, stats):
-    rng = random.Random(zlib.crc32(g["game_id"].encode()))
+def cast_of(g):
+    """The character each scored seat plays in this game, in seat order."""
     cast = list(CAST)
-    rng.shuffle(cast)
+    random.Random(zlib.crc32(g["game_id"].encode())).shuffle(cast)
+    return cast[: sum(g["scored"])]
+
+
+def export_game(g, case_id, word_traj, talk_traj, prior, m, real_names, stats):
     seats = [i for i, s in enumerate(g["scored"]) if s]
     new = {old: k for k, old in enumerate(seats)}
-    chars = cast[: len(seats)]
+    chars = cast_of(g)
     rename = renamer(g, chars, real_names)
     check = name_regex(names_in(g, real_names))
 
