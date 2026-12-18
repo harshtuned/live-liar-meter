@@ -8,7 +8,7 @@ One Night Werewolf is a party game where a few players are secretly werewolves a
 
 - The word model ranks a wolf above a non-wolf from the same game 57% of the time. A coin flip gets 50%. Its score is 0.566, with a 95% confidence interval of [0.511, 0.622].
 - Counting how much each player talks, with no words at all, scores the same: 0.566 [0.518, 0.611]. Wolves talk a little less.
-- People do clearly better. In games where it is fair to compare, their votes score 0.669 and the word model 0.536.
+- People do clearly better. In games where it is fair to compare, their votes score 0.669 [0.580, 0.746] and the word model 0.536 [0.478, 0.589].
 
 The goal set before the project started was to beat both chance and the talk count. The word model does not beat the talk count, so it **misses that goal**.
 

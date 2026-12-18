@@ -53,7 +53,7 @@ PASS  6. A re-run gives the numbers in README.md
 Safe to push.
 ```
 
-This report and two corrected notes (a comment in `verify.py`, two rows in `DECISIONS.md`) were added after that run. No code or score changed.
+Added after that run: this report, corrected notes (a comment in `verify.py`, two rows in `DECISIONS.md`), and the confidence intervals in one README sentence. No code or score changed. A second full run, in the project folder after the notes were corrected, also passed 6 of 6 in 8.3 minutes.
 
 ## How each check can fail
 
