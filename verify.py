@@ -32,8 +32,8 @@ import splits  # noqa: E402
 
 APP_DATA = ROOT / "app" / "data.js"
 
-# Check 4. One shuffle's AUROC is noisy (standard deviation about 0.026, the
-# same as one random draw), so many shuffles are averaged.
+# Check 4. One shuffle's AUROC is noisy (standard deviation about 0.04), so many
+# are averaged. The mean of 20 is then good to about 0.01.
 N_SHUFFLES = 20
 SHUFFLE_TOLERANCE = 0.02
 SHUFFLE_METHODS = {"Talk amount": baselines.fit_talk, model.MAIN: model.fit_tfidf}
