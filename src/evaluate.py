@@ -262,6 +262,8 @@ def to_json(results):
 
 
 def run(method_names=None, write=True):
+    """Score every method. Returns what scores.json holds, the trajectories and
+    the lines of scoreboard.md; writes those files only if `write`."""
     games = loader.load_games()
     folds = splits.make_folds(games)
     assert not splits.check_no_overlap(games, folds)
@@ -307,16 +309,16 @@ def run(method_names=None, write=True):
             diffs["_phase4"] = extra_json
     except (ImportError, AttributeError):
         pass
+    js = to_json(results)
+    js["_differences"] = diffs
     if write:
         RESULTS.mkdir(exist_ok=True)
         (RESULTS / "scoreboard.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        js = to_json(results)
-        js["_differences"] = diffs
         (RESULTS / "scores.json").write_text(json.dumps(js, indent=1), encoding="utf-8")
         prob_names = [m[0] for m in methods if m[2] and m[0] != "Prior only"]
         partial_names = [m[0] for m in methods if m[3] and m[0] not in ("Prior only", RANDOM)]
         plots(games, all_trajs, results, prob_names, partial_names)
-    return results, all_trajs, lines
+    return js, all_trajs, lines
 
 
 def main():

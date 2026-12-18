@@ -6,11 +6,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import baselines  # noqa: E402
 import evaluate  # noqa: E402
 import loader  # noqa: E402
 import splits  # noqa: E402
+import verify  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
     not (loader.RAW / "Ego4D" / "split" / "train.json").exists(),
@@ -87,3 +89,22 @@ def test_target_rows_never_about_the_speaker(games):
             assert j != g["lines"][t]["speaker"]
             assert g["scored"][j]
             assert "TARGET" in g["lines"][t]["target_texts"][str(j)]
+
+
+def test_a_run_without_writing_returns_the_paired_differences():
+    js, trajs, _ = evaluate.run(["Talk amount", "Human votes"], write=False)
+    assert "_differences" in js and set(trajs) == {"Talk amount", "Human votes"}
+
+
+def test_vote_check_catches_lines_that_should_have_been_dropped(games):
+    def problems(gs):
+        rows = {"any method": {g["game_id"]: len(g["lines"]) + 1 for g in gs}}
+        return verify.check_vote(gs, {"n_rows": rows})[0]
+    assert problems(games) == []
+    for game_id, rec_id, fault in (
+            ("EG|2ba4023c-a8bf-43ad-ad5a-80ba222ce990|Game10", 130, "at or after the vote"),       # "I win."
+            ("YT|ONE NIGHT ULTIMATE WEREWOLF  Retro 1|Game10", 169, "from an earlier game")):      # "You got me."
+        bad = copy.deepcopy(games)
+        g = next(g for g in bad if g["game_id"] == game_id)
+        g["lines"].append(dict(g["lines"][-1], rec_id=rec_id))
+        assert any(fault in p for p in problems(bad)), game_id
